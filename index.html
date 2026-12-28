@@ -1,2 +1,38 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/><meta name="theme-color" content="#080d13"/><title>Автоимперия</title></head><body><div id="app"><canvas id="garage3d"></canvas><div class="vignette"></div><header class="topbar"><div class="brand"><span class="brand-mark">A</span><div><b>АВТОИМПЕРИЯ</b><small>ТВОЯ ДОРОГА К ВЕРШИНЕ</small></div></div><div class="wallet"><span>УРОВЕНЬ <b>1</b></span><span>₽ <b>25 000</b></span><span>◆ <b>120</b></span></div><button class="avatar">К</button></header><main><aside class="left-panel"><div class="eyebrow">ТВОЯ ЦЕЛЬ</div><h2>ВОЗРОДИ<br/>ЛЕГЕНДУ</h2><p>Дедушкин гараж ждёт нового хозяина.</p><div class="task"><small>ПЕРВОЕ ЗАДАНИЕ</small><b>Запусти ВАЗ-2107</b><div class="progress"><i></i></div><small>0 / 3 ЭТАПА</small></div><div class="stats"><div><small>РЕПУТАЦИЯ</small><b>Новичок</b></div><div><small>ГАРАЖ</small><b>Уровень 1</b></div></div></aside><section class="car-title"><div class="eyebrow">ТВОЙ ПЕРВЫЙ АВТОМОБИЛЬ</div><h1>ВАЗ <em>2107</em></h1><p>1998 · 1.5 MT · ЗАДНИЙ ПРИВОД</p><div class="condition"><span>СОСТОЯНИЕ</span><b>КРИТИЧЕСКОЕ</b></div></section><aside class="right-panel"><div class="eyebrow">ТВОЙ ГАРАЖ</div><h3>С ЧЕГО<br/>НАЧНЁМ?</h3><button class="action primary" data-action="inspect">⌕ &nbsp; ОСМОТРЕТЬ АВТО</button><button class="action" data-action="repair">⚙ &nbsp; РЕМОНТ</button><button class="action" data-action="parts">▦ &nbsp; ЗАПЧАСТИ</button><div class="hint">МЕХАНИК<br/><b>«Сначала выясним,<br/>что сломано»</b></div></aside></main><footer><button class="active" data-tab="garage">⌂<small>ГАРАЖ</small></button><button data-tab="business">▤<small>БИЗНЕС</small></button><button data-tab="jobs">◈<small>ПОДРАБОТКА</small></button><button data-tab="races">🏁<small>ГОНКИ</small></button><button data-tab="world">◎<small>МИР</small></button><button data-tab="profile">♙<small>ПРОФИЛЬ</small></button></footer><div id="toast" role="status"></div></div><script type="module" src="/src/main.js"></script></body></html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
+<meta name="theme-color" content="#090d16"/>
+<title>Автоимперия</title>
+</head>
+<body>
+<div id="app">
+<header class="topbar">
+  <div class="player"><div class="avatar">К</div><div class="player-info"><b>♛ Константин</b><span>Уровень 15 <i><em></em></i></span></div><div class="vip">VIP</div></div>
+  <div class="resources"><div class="resource"><span>💵</span><b>1 248 750 ₽</b><button>＋</button></div><div class="resource"><span>🪙</span><b>8 420</b><button>＋</button></div><div class="resource fuel"><span>⛽</span><b>78 л</b><button>＋</button></div></div>
+  <div class="top-icons"><button aria-label="Трофеи">🏆<sup>5</sup></button><button aria-label="Подарки">🎁<sup>2</sup></button><button aria-label="Почта">✉<sup>3</sup></button><button aria-label="Настройки">⚙</button></div>
+</header>
+<main class="dashboard">
+  <aside class="left-column">
+    <section class="panel goal"><div class="panel-heading"><span>🎯</span><b>Текущая цель:</b></div><h2>Развить автосалон</h2><p>Продать 10 автомобилей</p><div class="goal-progress"><i></i><b>3 / 10</b></div></section>
+    <section class="panel mechanic"><div class="mechanic-avatar">🔧</div><div><b>Механик:</b><p>«Отличная работа, босс! Давай двигаться дальше — большие цели впереди!»</p></div></section>
+    <section class="panel stats"><h3>▣ Статистика игрока:</h3><div><span>💵 Доход в день:</span><b class="green">245 000 ₽ ↗</b></div><div><span>🏢 Бизнес:</span><b>4 предприятия</b></div><div><span>🚘 Автопарк:</span><b>12 машин</b></div><div><span>⭐ Репутация:</span><b>92%</b></div></section>
+    <section class="panel events"><h3>▦ События: <button>Ещё ›</button></h3><div><span>🧰</span><p><b>Скидка на запчасти</b><small>-25% до конца дня</small></p><time>12:30:45</time></div><div><span>🏆</span><p><b>Гонка в Москве</b><small>Призовой фонд: 100 000 ₽</small></p><time>1 д. 3 ч.</time></div><div><span>🎁</span><p><b>Бонус за вход</b><small class="green">+50 000 ₽</small></p><time>✓</time></div></section>
+  </aside>
+  <section class="hero">
+    <div class="hero-image"></div><div class="hero-shade"></div>
+    <div class="hero-bottom"><div class="car-meta"><span>ТВОЙ ГАРАЖ</span><b>Путь к мечте начинается здесь</b></div><div class="hero-actions"><button>🚘 <span>Осмотр автомобиля</span></button><button>🔧 <span>Ремонт</span><small>(1 ч. 20 мин.)</small></button><button class="race">🏁 <span>Участвовать<br/>в гонках</span></button></div></div>
+  </section>
+  <aside class="right-column">
+    <section class="panel radio"><h3><span>♫</span> АВТОИМПЕРИЯ RADIO <i>▮▮▮</i></h3><div class="track"><div class="cover">🎵</div><div><b>Путь к мечте</b><small>Авторский трек</small><small>01:42 / 03:56</small></div></div><div class="seek"><i></i></div><div class="player-controls"><button>⤨</button><button>◀◀</button><button class="play" id="play">Ⅱ</button><button>▶▶</button><button>⟳</button></div><div class="radio-options"><button>Жанр: Hip-Hop⌄</button><button>☷ Плейлисты</button></div><div class="volume">🔊 <i><b></b></i> ☷</div></section>
+    <section class="genre-list"><button class="genre selected">🎧 <b>Hip-Hop / Trap</b><span>›</span></button><button class="genre">🎸 <b>Rock</b><span>›</span></button><button class="genre">🟣 <b>Electronic</b><span>›</span></button><button class="genre">⚡ <b>Epic Music</b><span>›</span></button><button class="genre">🌆 <b>Lo-Fi / Chill</b><span>›</span></button></section>
+  </aside>
+</main>
+<nav class="bottom-nav">
+  <button class="active" data-tab="Гараж"><span>🏢</span><b>Гараж</b></button><button data-tab="Бизнес"><span>🏬</span><b>Бизнес</b></button><button data-tab="Персонал"><span>👥</span><b>Персонал</b></button><button data-tab="Подработка"><span>🚚</span><b>Подработка</b></button><button data-tab="Коллекция"><span>🚘</span><b>Коллекция</b></button><button data-tab="Карта"><span>🗺️</span><b>Карта</b></button><button class="empire" data-tab="Империя"><span>👑</span><b>Империя</b><small>🔒</small></button>
+</nav>
+<div id="toast" role="status"></div>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body></html>
