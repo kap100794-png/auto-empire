@@ -29,74 +29,152 @@ const toast=document.getElementById("toast");
 let toastTimer;
 function notify(msg){toast.textContent=msg;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),3000);}
 
-function makeFallbackCar(){
-  const root=new TransformNode("temporary sedan fallback",scene);
-  const bodyMat=mat("fallback body paint","#7e8589",.72,.28);
-  const glassMat=mat("smoked glass","#172d3a",.48,.16);
-  const tireMat=mat("rubber","#080a0c",.02,.92);
-  const trimMat=mat("chrome trim","#aab4b8",.86,.2);
-  const body=MeshBuilder.CreateBox("sedan body",{width:4.15,height:.72,depth:1.72},scene); body.position.y=.93; body.material=bodyMat; body.parent=root;
-  const hood=MeshBuilder.CreateBox("long hood",{width:1.15,height:.2,depth:1.68},scene); hood.position.set(-1.48,1.35,0); hood.material=bodyMat; hood.parent=root;
-  const trunk=MeshBuilder.CreateBox("trunk",{width:.85,height:.22,depth:1.68},scene); trunk.position.set(1.63,1.34,0); trunk.material=bodyMat; trunk.parent=root;
-  const cabin=MeshBuilder.CreateBox("cabin",{width:1.95,height:.86,depth:1.48},scene); cabin.position.set(.03,1.72,0); cabin.material=glassMat; cabin.parent=root;
-  const roof=MeshBuilder.CreateBox("roof",{width:1.5,height:.12,depth:1.45},scene); roof.position.set(.03,2.18,0); roof.material=bodyMat; roof.parent=root;
-  for(const x of [-1.35,1.35]) for(const z of [-.9,.9]){
-    const wheel=MeshBuilder.CreateCylinder("wheel",{diameter:.82,height:.28,tessellation:32},scene); wheel.rotation.z=Math.PI/2; wheel.position.set(x,.55,z); wheel.material=tireMat; wheel.parent=root;
-    const hub=MeshBuilder.CreateCylinder("wheel hub",{diameter:.4,height:.3,tessellation:32},scene); hub.rotation.z=Math.PI/2; hub.position.set(x,.55,z); hub.material=trimMat; hub.parent=root;
+function makeVaz2107(){
+  const root=new TransformNode("VAZ-2107 worn restoration car",scene);
+  const paint=mat("faded silver VAZ paint","#777e80",.62,.42);
+  const paintDark=mat("old body shadow","#4d5559",.48,.55);
+  const glass=mat("old smoked glass","#142631",.38,.2);
+  const rubber=mat("aged tire rubber","#080a0c",.02,.92);
+  const chromeMat=mat("aged chrome","#aab2b4",.88,.24);
+  const grilleMat=mat("black grille","#111719",.28,.6);
+  const lamp=mat("headlight glass","#e6e2d4",.12,.18);
+  const dimLamp=mat("cloudy headlight","#8b887c",.08,.42);
+  const red=mat("rear lamp red","#8e1713",.16,.28);
+  const amber=mat("rear indicator amber","#b56b1c",.12,.3);
+  const rust=mat("surface rust","#70402a",.08,.88);
+  const black=mat("rubber trim","#101416",.02,.82);
+  const hub=mat("steel wheel centers","#899194",.78,.32);
+  const seatMat=mat("old interior","#252a2b",.04,.8);
+
+  function part(name,w,h,d,x,y,z,material,rotZ=0){
+    const m=MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);
+    m.position.set(x,y,z);m.rotation.z=rotZ;m.material=material;m.parent=root;return m;
   }
-  root.rotation.y=-.35;
+  function cyl(name,diam,depth,x,y,z,material,axis="x",tess=32){
+    const m=MeshBuilder.CreateCylinder(name,{diameter:diam,height:depth,tessellation:tess},scene);
+    if(axis==="x")m.rotation.z=Math.PI/2;
+    if(axis==="z")m.rotation.x=Math.PI/2;
+    m.position.set(x,y,z);m.material=material;m.parent=root;return m;
+  }
+  function torus(name,diam,thick,x,y,z,material){
+    const m=MeshBuilder.CreateTorus(name,{diameter:diam,thickness:thick,tessellation:40},scene);
+    m.position.set(x,y,z);m.material=material;m.parent=root;return m;
+  }
+
+  // Classic squared-off 2107 body, front of car points toward negative X.
+  part("main lower shell",4.22,.62,1.72,0,.91,0,paint);
+  part("front hood",1.24,.17,1.68,-1.47,1.31,0,paint);
+  part("rear trunk lid",.86,.17,1.68,1.62,1.31,0,paint);
+  part("front apron",.12,.47,1.65,-2.08,.91,0,paintDark);
+  part("rear apron",.12,.44,1.65,2.08,.9,0,paintDark);
+  part("roof",1.55,.14,1.42,.12,2.22,0,paint);
+  part("left roof rail",1.52,.045,.045,.12,2.3,-.72,chromeMat);
+  part("right roof rail",1.52,.045,.045,.12,2.3,.72,chromeMat);
+
+  // Cabin pillars and window openings/glazing.
+  part("left front pillar",.12,.82,.075,-.63,1.82,-.75,paint, -.25);
+  part("right front pillar",.12,.82,.075,-.63,1.82,.75,paint, -.25);
+  part("left rear pillar",.13,.82,.075,.87,1.82,-.75,paint,.22);
+  part("right rear pillar",.13,.82,.075,.87,1.82,.75,paint,.22);
+  part("center left pillar",.075,.78,.07,.17,1.82,-.755,paint);
+  part("center right pillar",.075,.78,.07,.17,1.82,.755,paint);
+  part("windshield",.055,.66,1.34,-.61,1.84,0,glass,-.25);
+  part("rear windshield",.055,.62,1.34,.86,1.84,0,glass,.22);
+  for(const z of [-.765,.765]){
+    part("front side window",.66,.57,.025,-.28,1.87,z,glass);
+    part("rear side window",.62,.57,.025,.53,1.87,z,glass);
+    part("front door skin",1.04,.42,.045,-.36,1.02,z,paint);
+    part("rear door skin",.96,.42,.045,.65,1.02,z,paint);
+    part("side waist chrome",3.42,.035,.035,0,1.16,z,chromeMat);
+    part("rocker trim",2.95,.07,.04,.05,.62,z,chromeMat);
+    part("front door handle",.22,.045,.055,-.48,1.36,z,chromeMat);
+    part("rear door handle",.22,.045,.055,.59,1.36,z,chromeMat);
+    part("front mirror stem",.12,.12,.04,-.78,1.48,z,chromeMat);
+    part("side mirror",.2,.13,.11,-.83,1.55,z,chromeMat);
+  }
+  // Seats and dashboard can be seen through the glass.
+  part("dashboard",.28,.16,1.34,-.45,1.54,0,seatMat);
+  for(const z of [-.39,.39]){
+    part("front seat back",.24,.58,.48,-.02,1.55,z,seatMat);
+    part("rear bench",.38,.32,1.18,.92,1.48,0,seatMat);
+  }
+
+  // Four round headlights and the characteristic chrome grille.
+  part("front grille surround",.055,.49,.79,-2.15,1.19,0,chromeMat);
+  part("black grille insert",.06,.39,.69,-2.19,1.19,0,grilleMat);
+  for(let z=-.27;z<=.28;z+=.11)part("vertical grille slat",.025,.36,.025,-2.225,1.19,z,chromeMat);
+  for(const z of [-.57,-.19,.19,.57]){
+    cyl("headlamp chrome bezel",.34,.09,-2.19,1.34,z,chromeMat);
+    cyl("round headlamp lens",.275,.095,-2.245,1.34,z,z===-.57?dimLamp:lamp);
+  }
+  part("front bumper chrome",.14,.16,1.95,-2.25,.67,0,chromeMat);
+  for(const z of [-.62,.62])part("front bumper rubber guard",.17,.23,.12,-2.32,.68,z,black);
+  part("rear bumper chrome",.14,.16,1.95,2.25,.67,0,chromeMat);
+  for(const z of [-.62,.62])part("rear bumper rubber guard",.17,.23,.12,2.32,.68,z,black);
+
+  // Rear rectangular lights, divided into red and amber sections.
+  for(const z of [-.59,.59]){
+    part("rear lamp housing",.07,.42,.28,2.15,1.14,z,black);
+    part("rear red lens",.035,.25,.25,2.195,1.21,z,red);
+    part("rear amber lens",.038,.11,.25,2.2,1.02,z,amber);
+  }
+  part("rear trunk chrome strip",.035,.055,1.2,2.07,1.37,0,chromeMat);
+  part("front license plate",.025,.16,.48,-2.24,.88,0,black);
+  part("rear license plate",.025,.16,.48,2.18,.88,0,black);
+
+  // Wheels: black tires, steel rims, lug nuts and simple tread blocks.
+  for(const x of [-1.34,1.34])for(const z of [-.91,.91]){
+    cyl("tire",.78,.27,x,.58,z,rubber,"z",48);
+    torus("tire sidewall ring",.68,.025,x,.58,z+(z>0?.145:-.145),black);
+    cyl("steel rim",.49,.285,x,.58,z,hub,"z",40);
+    cyl("dark rim dish",.35,.292,x,.58,z+(z>0?.01:-.01),black,"z",32);
+    cyl("center hub",.18,.31,x,.58,z,chromeMat,"z",24);
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4;
+      cyl("rim vent",.045,.012,x+Math.cos(a)*.17,.58+Math.sin(a)*.17,z+(z>0?.153:-.153),hub,"z",12);
+    }
+    for(let i=0;i<5;i++){
+      const a=i*Math.PI*2/5;
+      cyl("wheel lug",.035,.018,x+Math.cos(a)*.105,.58+Math.sin(a)*.105,z+(z>0?.165:-.165),chromeMat,"z",12);
+    }
+  }
+
+  // Distinctive squared wheel arches, door gaps and worn bodywork.
+  for(const z of [-.88,.88]){
+    for(const x of [-1.34,1.34]){
+      const points=[];
+      for(let i=0;i<=18;i++){
+        const a=Math.PI*(.08+i*.84/18);
+        points.push(new Vector3(x+Math.cos(a)*.48,.58+Math.sin(a)*.48,z));
+      }
+      const arch=MeshBuilder.CreateTube("wheel arch chrome lip",{path:points,radius:.022,tessellation:8},scene);
+      arch.material=chromeMat;arch.parent=root;
+    }
+    part("front fender side",.72,.24,.055,-1.37,1.12,z,paint);
+    part("rear fender side",.72,.24,.055,1.37,1.12,z,paint);
+    // Small rust patches make the starter car visibly old, not showroom-new.
+    part("rust patch sill",.52,.075,.018,-.25,.7,z>0?.93:-.93,rust,.04);
+    part("rust patch rear arch",.22,.09,.02,1.55,.82,z>0?.94:-.94,rust,-.16);
+    part("rust patch front arch",.16,.065,.02,-1.55,.82,z>0?.94:-.94,rust,.2);
+  }
+  part("hood center ridge",1.02,.025,.025,-1.45,1.405,0,chromeMat);
+  part("left wiper",.46,.025,.025,-.68,1.51,-.42,black,-.12);
+  part("right wiper",.46,.025,.025,-.68,1.51,.42,black,.12);
+  part("left tailpipe",.28,.07,.07,2.12,.48,-.48,chromeMat);
+  part("front left indicator",.12,.08,.08,-2.08,1.02,-.77,amber);
+  part("front right indicator",.12,.08,.08,-2.08,1.02,.77,amber);
+
+  root.rotation.y=-.12;
   root.getChildMeshes().forEach(m=>{shadows.addShadowCaster(m);m.receiveShadows=true;});
   return root;
 }
 
-// Показываем автомобиль сразу: экран не останется пустым при задержке загрузки GLB.
-const fallbackCar=makeFallbackCar();
-
-async function loadCarModel(){
-  try{
-    const imported=await Promise.race([
-      SceneLoader.ImportMeshAsync("", "./models/", "1980s-boxy-sedan.glb", scene),
-      new Promise((_,reject)=>setTimeout(()=>reject(new Error("Model loading timeout")),12000))
-    ]);
-    const visibleMeshes=imported.meshes.filter(m=>m.getTotalVertices&&m.getTotalVertices()>0);
-    if(!visibleMeshes.length) throw new Error("GLB contains no visible geometry");
-    const root=new TransformNode("car display root",scene);
-    imported.meshes.filter(m=>!m.parent).forEach(m=>m.parent=root);
-    let min=new Vector3(Infinity,Infinity,Infinity), max=new Vector3(-Infinity,-Infinity,-Infinity);
-    visibleMeshes.forEach(m=>{
-      m.computeWorldMatrix(true);
-      const b=m.getBoundingInfo().boundingBox;
-      min=Vector3.Minimize(min,b.minimumWorld);
-      max=Vector3.Maximize(max,b.maximumWorld);
-    });
-    const size=max.subtract(min);
-    const largest=Math.max(size.x,size.y,size.z);
-    if(!Number.isFinite(largest)||largest<0.05) throw new Error("Invalid car model bounds");
-    const scale=4.6/largest;
-    const center=min.add(max).scale(.5);
-    root.scaling.setAll(scale);
-    root.rotation.y=Math.PI/2;
-    root.position.x=-center.z*scale;
-    root.position.z=center.x*scale;
-    root.position.y=-min.y*scale+.04;
-    root.computeWorldMatrix(true);
-    visibleMeshes.forEach(m=>{
-      m.setEnabled(true);
-      m.isVisible=true;
-      m.visibility=1;
-      shadows.addShadowCaster(m);
-      m.receiveShadows=true;
-    });
-    fallbackCar.setEnabled(false);
-    camera.setTarget(new Vector3(0,1.05,0));
-    camera.radius=9.4;
-  }catch(error){
-    console.error("Car model failed to load; keeping visible fallback",error);
-    fallbackCar.setEnabled(true);
-  }
-}
-loadCarModel();
-
+// The starter vehicle is a detailed, hand-built 3D VAZ-2107 rather than a generic sedan.
+const fallbackCar=makeVaz2107();
+camera.setTarget(new Vector3(0,1.12,0));
+camera.alpha=2.12;
+camera.beta=1.22;
+camera.radius=8.6;
 // Принудительно запускаем первый кадр: на некоторых Android WebView WebGL
 // может не обновить canvas до первого касания экрана.
 let firstFrameDrawn=false;
