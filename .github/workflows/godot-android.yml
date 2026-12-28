@@ -76,7 +76,7 @@ jobs:
         run: |
           mkdir -p build
           godot --headless --editor --path godot --quit --verbose
-godot --headless --path godot --export-debug "Android" build/auto-empire-debug.apk --verbose
+          godot --headless --path godot --export-debug "Android" build/auto-empire-debug.apk --verbose
           test -s build/auto-empire-debug.apk
 
       - name: Upload APK
