@@ -18,32 +18,26 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
       - name: Install Android SDK packages
         run: |
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses || true
           "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-
       - name: Unpack Android project
         run: |
-          test -f auto_empire_android_project_v33.zip
           mkdir -p project
           unzip -q auto_empire_android_project_v33.zip -d project
-
-      - name: Apply story campaign and repair gameplay
+      - name: Apply game patches and validate HTML
         run: |
           base64 -d game_patch_part1.b64 | gzip -dc > game_patch.py
           python game_patch.py
@@ -52,71 +46,47 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           import re
-          p = Path("project/app/src/main/assets/index.html")
-          s = p.read_text()
-          s = s.replace(
-              "const gates={garage:0,work:1,business:2,upgrade:2,rank:1,achieve:1,contracts:2,tuning:3,races:1,cities:4,empire:4,market:4,dealers:5,factory:40};",
-              "const gates={garage:0,settings:0,work:1,business:2,upgrade:2,rank:1,achieve:1,contracts:2,tuning:3,races:1,cities:3,empire:4,market:4,dealers:4,factory:6};"
-          )
-          s = s.replace(
-              "const stage=s.storyStage||0,car=cars.find(c=>c.id==='starter');",
-              "if((s.storyStage||0)>=4&&(s.cityOwned||[]).length>=3&&Object.values(s.biz||{}).reduce((a,v)=>a+(Number(v)||0),0)>=10)s.storyStage=6;const stage=s.storyStage||0,car=cars.find(c=>c.id==='starter');"
-          )
-          s = s.replace(
-              "const panel=document.getElementById('storyPanel'),repair=document.getElementById('repairPanel');if(!panel||!repair)return;\n const stage=",
-              "const panel=document.getElementById('storyPanel'),repair=document.getElementById('repairPanel');if(!panel||!repair)return;let clickTools=document.querySelector('.click-tools');if(clickTools)clickTools.classList.toggle('story-hidden',!s.repair?.complete);if(!s.repair?.complete)document.getElementById('tapCarName').textContent=(s.repair?.activeTask==='diagnosis'?'НАЖИМАЙ ДЛЯ ДИАГНОСТИКИ':'НАЖИМАЙ ДЛЯ РЕМОНТА');\n const stage="
-          )
-          s = s.replace("const carArt={rio:", "const carArt={starter:'vaz2107',rio:")
-          if "starter:'vaz2107'" not in s:
-              raise SystemExit("Starter car artwork mapping was not applied")
-          script = re.search(r"<script>(.*?)</script>", s, re.S)
-          if not script:
-              raise SystemExit("Game JavaScript block not found")
+          p=Path("project/app/src/main/assets/index.html")
+          s=p.read_text()
+          s=s.replace('<div id="upgradeList"></div><div id="contracts"', '<div id="upgradeList"></div></div><div id="contracts"')
+          s=s.replace('<div id="garageList"></div><p style="color:#9aabba;font-size:11px">Каждая машина продаётся только в своём городе. Сначала побеждай в гонках, открывай город и только потом покупай автомобиль.</p><div id="garageList"></div>', '<div id="garageList"></div><p style="color:#9aabba;font-size:11px">Каждая машина продаётся только в своём городе. Сначала побеждай в гонках, открывай город и только потом покупай автомобиль.</p>')
+          s=s.replace('АВТОИМПЕРИЯ · 1.22','АВТОИМПЕРИЯ · 1.24')
+          # Verify every primary navigation section is a direct child of main, not nested inside another section.
+          from html.parser import HTMLParser
+          class Check(HTMLParser):
+            def __init__(self): super().__init__(); self.stack=[]; self.sections=[]
+            def handle_starttag(self,tag,attrs):
+              a=dict(attrs)
+              if tag=='div' and 'section' in a.get('class','').split():
+                self.sections.append((a.get('id'),sum(1 for x in self.stack if x[0]=='div' and 'section' in x[1].get('class','').split())))
+              if tag not in ('img','input','br','hr','meta','link','source','area','base','embed','param','track','wbr'): self.stack.append((tag,a))
+            def handle_endtag(self,tag):
+              for i in range(len(self.stack)-1,-1,-1):
+                if self.stack[i][0]==tag: self.stack=self.stack[:i]; break
+          c=Check(); c.feed(s)
+          nested=[x for x in c.sections if x[1]]
+          if nested: raise SystemExit(f"Nested navigation sections: {nested}")
+          ids=re.findall(r'\bid="([^"]+)"',s)
+          dup=sorted({x for x in ids if ids.count(x)>1})
+          if dup: raise SystemExit(f"Duplicate HTML ids: {dup}")
+          script=re.search(r"<script>(.*?)</script>",s,re.S)
+          if not script: raise SystemExit("Game script not found")
           p.write_text(s)
           Path("/tmp/game-inline.js").write_text(script.group(1))
           PY
           node --check /tmp/game-inline.js
-          file project/app/src/main/assets/cars/vaz2107.webp
-
-      - name: Create new premium app icon
-        run: |
-          cat > project/app/src/main/res/drawable/ic_auto_empire.xml <<'EOF'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="108dp" android:height="108dp"
-              android:viewportWidth="108" android:viewportHeight="108">
-              <path android:fillColor="#081321" android:pathData="M0,0h108v108h-108z"/>
-              <path android:fillColor="#00000000" android:strokeColor="#D8A642"
-                  android:strokeWidth="2.4" android:pathData="M54,6 A48,48 0,1 1,53.9 6"/>
-              <path android:fillColor="#F4C65E"
-                  android:pathData="M25,31 L20,13 L39,23 L54,8 L69,23 L88,13 L83,31 Z"/>
-              <path android:fillColor="#B98227" android:pathData="M25,34 H83 V39 H25 Z"/>
-              <path android:fillColor="#EAF0F5" android:strokeColor="#D8A642"
-                  android:strokeWidth="1.2"
-                  android:pathData="M13,68 L18,56 C20,51 24,48 30,47 L39,44 L46,35 H62 L69,44 L78,47 C84,48 88,51 90,56 L95,68 V76 H87 C86,84 80,89 73,89 C66,89 60,84 59,76 H49 C48,84 42,89 35,89 C28,89 22,84 21,76 H13 Z"/>
-              <path android:fillColor="#102033"
-                  android:pathData="M42,45 H59 L66,54 H35 Z M67,46 L76,49 Q80,50 82,55 H70 Z"/>
-              <path android:fillColor="#FFD96B" android:pathData="M16,61 H27 V67 H14 Z M82,61 H94 V67 H82 Z"/>
-              <path android:fillColor="#081321" android:strokeColor="#D8A642"
-                  android:strokeWidth="1.5"
-                  android:pathData="M28,77 A7,7 0,1 1,42 77 A7,7 0,1 1,28 77 M66,77 A7,7 0,1 1,80 77 A7,7 0,1 1,66 77"/>
-              <path android:fillColor="#F4C65E" android:pathData="M48,62 H60 V65 H48 Z"/>
-          </vector>
-          EOF
-          cp project/app/src/main/res/drawable/ic_auto_empire.xml project/app/src/main/res/mipmap-anydpi/ic_launcher.xml
-
+          test -s project/app/src/main/assets/cars/vaz2107.webp
       - name: Set game version
         run: |
-          sed -i "s/versionCode 23/versionCode 30/" project/app/build.gradle
-          sed -i 's/versionName .1.15.0./versionName "1.23.0"/' project/app/build.gradle
+          sed -i "s/versionCode 23/versionCode 31/" project/app/build.gradle
+          sed -i 's/versionName .1.15.0./versionName "1.24.0"/' project/app/build.gradle
           grep -E "versionCode|versionName" project/app/build.gradle
-
       - name: Build debug APK
         run: gradle --no-daemon -p project assembleDebug
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: auto-empire-v1.23.0-debug
+          name: auto-empire-v1.24.0-debug
           path: project/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
