@@ -6,7 +6,7 @@ const canvas=document.getElementById("garage3d");
 const engine=new Engine(canvas,true,{preserveDrawingBuffer:true,stencil:true,antialias:true, adaptToDeviceRatio:true});
 const scene=new Scene(engine);
 scene.clearColor=new Color4(0.018,0.03,0.045,1);
-const camera=new ArcRotateCamera("camera",-Math.PI/2.1,1.22,9.4,new Vector3(0,0.9,0),scene);
+const camera=new ArcRotateCamera("camera",Math.PI/2.1,1.22,9.4,new Vector3(0,0.9,0),scene);
 camera.lowerRadiusLimit=6; camera.upperRadiusLimit=14; camera.wheelPrecision=70; camera.panningSensibility=0;
 camera.attachControl(canvas,true);
 const hemi=new HemisphericLight("ambient",new Vector3(0,1,0),scene); hemi.intensity=1.05;
