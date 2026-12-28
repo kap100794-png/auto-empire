@@ -186,9 +186,9 @@ func _build_car_scene(viewport: SubViewport) -> void:
 	fill.omni_range = 9
 	world.add_child(fill)
 	var camera := Camera3D.new()
-	camera.position = Vector3(5.5, 3.0, 7.8)
-	camera.look_at(Vector3(0, 0.75, 0), Vector3.UP)
-	camera.fov = 43
+	camera.position = Vector3(4.2, 2.7, 5.4)
+	camera.look_at(Vector3(0, 0.85, 0), Vector3.UP)
+	camera.fov = 48
 	world.add_child(camera)
 	camera.current = true
 	var floor := MeshInstance3D.new()
@@ -203,9 +203,10 @@ func _build_car_scene(viewport: SubViewport) -> void:
 	floor.material_override = floor_mat
 	world.add_child(floor)
 	var car := Node3D.new()
+	car.scale = Vector3(1.25, 1.25, 1.25)
 	world.add_child(car)
-	var paint := _material(Color("#173d68"), 0.28, 0.72)
-	var glass := _material(Color("#172a3d"), 0.16, 0.25)
+	var paint := _material(Color("#286ca3"), 0.32, 0.55)
+	var glass := _material(Color("#31536d"), 0.2, 0.18)
 	var rubber := _material(Color("#080b10"), 0.92, 0.0)
 	var chrome := _material(Color("#aebdca"), 0.22, 0.8)
 	_add_box(car, Vector3(0, 0.75, 0), Vector3(3.55, 0.72, 1.55), paint)
@@ -220,6 +221,7 @@ func _build_car_scene(viewport: SubViewport) -> void:
 		_add_box(car, Vector3(1.81, 0.88, z), Vector3(0.08, 0.18, 0.22), _material(Color("#e8d7a2"), 0.25, 0.1))
 	_add_box(car, Vector3(-1.82, 0.88, 0), Vector3(0.08, 0.22, 0.8), _material(Color("#9b2930"), 0.3, 0.1))
 	car.rotation_degrees.y = -8
+	car.position.y = 0.08
 
 func _material(color: Color, rough: float, metal: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
