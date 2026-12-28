@@ -141,44 +141,101 @@ return '<svg class="vehicle-art" viewBox="0 0 230 180" role="img" aria-label="'+
 
 /* Procedural real 3D car geometry rendered by WebGL (not an SVG/photo). */
 function createAutoEmpire3D(canvas,id,health=100){
- const gl=canvas.getContext('webgl',{antialias:true,alpha:true});
- if(!gl){canvas.insertAdjacentHTML('afterend','<div class="tiny">Для 3D нужен WebGL в настройках браузера.</div>');return;}
- const vs='attribute vec3 p;attribute vec3 n;attribute vec3 c;uniform mat4 m;varying vec3 N;varying vec3 C;varying float Z;void main(){vec4 q=m*vec4(p,1.);gl_Position=q;N=mat3(m)*n;C=c;Z=q.z;}';
- const fs='precision mediump float;varying vec3 N;varying vec3 C;varying float Z;void main(){vec3 l=normalize(vec3(-.4,.8,1.));float d=max(dot(normalize(N),l),0.);float rim=pow(1.-abs(normalize(N).z),2.)*.18;gl_FragColor=vec4(C*(.38+.62*d+rim),1.);}';
+ const gl=canvas.getContext('webgl',{antialias:true,alpha:true,preserveDrawingBuffer:false});
+ if(!gl){canvas.insertAdjacentHTML('afterend','<div class="tiny">Для 3D нужен WebGL.</div>');return;}
+ const vs='attribute vec3 p;attribute vec3 n;attribute vec3 c;uniform mat4 m;varying vec3 N;varying vec3 C;varying vec3 V;void main(){vec4 q=m*vec4(p,1.);gl_Position=q;N=normalize(mat3(m)*n);C=c;V=normalize(-q.xyz);}';
+ const fs='precision mediump float;varying vec3 N;varying vec3 C;varying vec3 V;void main(){vec3 nn=normalize(N);vec3 l=normalize(vec3(-.45,.8,1.));float d=max(dot(nn,l),0.);vec3 h=normalize(l+normalize(V));float sp=pow(max(dot(nn,h),0.),38.)*.48;float rim=pow(1.-max(dot(nn,normalize(V)),0.),3.)*.14;vec3 col=C*(.30+.68*d+rim)+vec3(.8,.88,1.)*sp;gl_FragColor=vec4(col,1.);}';
  function shader(t,src){const x=gl.createShader(t);gl.shaderSource(x,src);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x;}
- const pr=gl.createProgram();gl.attachShader(pr,shader(gl.VERTEX_SHADER,vs));gl.attachShader(pr,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);gl.useProgram(pr);
- const P=[],N=[],C=[];
- const colors={vaz2107:[.67,.72,.76],granta:[.22,.42,.58],vesta:[.68,.73,.77],niva:[.27,.39,.27],izhoda:[.55,.59,.63],kamaz43118:[.72,.48,.16],sobol:[.68,.73,.77],gazelle:[.26,.43,.57]};
- const paint=colors[id]||colors.vaz2107, dark=[.035,.055,.07], glass=[.055,.16,.22], metal=[.28,.34,.38];
+ const pr=gl.createProgram();gl.attachShader(pr,shader(gl.VERTEX_SHADER,vs));gl.attachShader(pr,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));gl.useProgram(pr);
+ const P=[],N=[],C=[];const paintMap={vaz2107:[.58,.66,.72],granta:[.20,.36,.48],vesta:[.62,.66,.68],niva:[.24,.34,.23],izhoda:[.48,.52,.56],kamaz43118:[.72,.39,.12],sobol:[.65,.69,.70],gazelle:[.20,.35,.47]};
+ const paint=paintMap[id]||paintMap.vaz2107, dark=[.018,.025,.032],rubber=[.025,.032,.038],glass=[.025,.105,.15],chrome=[.48,.55,.60],lamp=[.92,.86,.65],red=[.55,.025,.018],black=[.008,.012,.016];
  function tri(a,b,c,col,n){for(const v of [a,b,c]){P.push(...v);N.push(...n);C.push(...col)}}
  function quad(a,b,c,d,col,n){tri(a,b,c,col,n);tri(a,c,d,col,n)}
- function box(x,y,z,w,h,d,col){const X=x+w/2,Y=y+h/2,Z=z+d/2;quad([x-w/2,Y,z-d/2],[X,Y,z-d/2],[X,Y,Z],[x-w/2,Y,Z],col,[0,1,0]);quad([x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,Z],[x-w/2,y,Z],col,[0,-1,0]);quad([x-w/2,y,z-d/2],[x-w/2,Y,z-d/2],[x-w/2,Y,Z],[x-w/2,y,Z],col,[-1,0,0]);quad([X,y,z-d/2],[X,Y,z-d/2],[X,Y,Z],[X,y,Z],col,[1,0,0]);quad([x-w/2,y,Z],[X,y,Z],[X,Y,Z],[x-w/2,Y,Z],col,[0,0,1]);quad([x-w/2,y,z-d/2],[X,y,z-d/2],[X,Y,z-d/2],[x-w/2,Y,z-d/2],col,[0,0,-1]);}
- function wheel(x,z){const r=.34,yy=.39,seg=20;for(let i=0;i<seg;i++){let a=i*2*Math.PI/seg,b=(i+1)*2*Math.PI/seg;let p1=[x+Math.cos(a)*r,yy+Math.sin(a)*r,z-.13],p2=[x+Math.cos(b)*r,yy+Math.sin(b)*r,z-.13],p3=[x+Math.cos(b)*r,yy+Math.sin(b)*r,z+.13],p4=[x+Math.cos(a)*r,yy+Math.sin(a)*r,z+.13];quad(p1,p2,p3,p4,dark,[Math.cos((a+b)/2),Math.sin((a+b)/2),0]);quad([x,yy,z+.132],[x+Math.cos(a)*r*.58,yy+Math.sin(a)*r*.58,z+.132],[x+Math.cos(b)*r*.58,yy+Math.sin(b)*r*.58,z+.132], [x,yy,z+.132],metal,[0,0,1]);}}
+ function box(x,y,z,w,h,d,col){const x0=x-w/2,x1=x+w/2,y0=y-h/2,y1=y+h/2,z0=z-d/2,z1=z+d/2;
+ quad([x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1],col,[0,1,0]);quad([x0,y0,z1],[x1,y0,z1],[x1,y0,z0],[x0,y0,z0],col,[0,-1,0]);
+ quad([x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1],col,[1,0,0]);quad([x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[x0,y0,z0],col,[-1,0,0]);
+ quad([x0,y0,z1],[x0,y1,z1],[x1,y1,z1],[x1,y0,z1],col,[0,0,1]);quad([x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[x0,y0,z0],col,[0,0,-1]);}
+ function sideQuad(x1,y1,x2,y2,z,col){quad([x1,y1,z],[x2,y2,z],[x2,y2,z+.012],[x1,y1,z+.012],col,[0,0,1]);}
+ function wheel(x,z){
+  const y=.43,r=.355,seg=32,outerZ=z+(z>0?.14:-.14);
+  for(let i=0;i<seg;i++){const a=i*2*Math.PI/seg,b=(i+1)*2*Math.PI/seg;
+   const p1=[x+Math.cos(a)*r,y+Math.sin(a)*r,z-.14],p2=[x+Math.cos(b)*r,y+Math.sin(b)*r,z-.14],p3=[x+Math.cos(b)*r,y+Math.sin(b)*r,z+.14],p4=[x+Math.cos(a)*r,y+Math.sin(a)*r,z+.14];
+   quad(p1,p2,p3,p4,rubber,[Math.cos((a+b)/2),Math.sin((a+b)/2),0]);
+   const rr=.245,za=outerZ;quad([x,y,za],[x+Math.cos(a)*rr,y+Math.sin(a)*rr,za],[x+Math.cos(b)*rr,y+Math.sin(b)*rr,za],[x,y,za],chrome,[0,0,z>0?1:-1]);
+   const ra=.265,rb=.295;quad([x+Math.cos(a)*ra,y+Math.sin(a)*ra,za],[x+Math.cos(a)*rb,y+Math.sin(a)*rb,za],[x+Math.cos(b)*rb,y+Math.sin(b)*rb,za],[x+Math.cos(b)*ra,y+Math.sin(b)*ra,za],dark,[0,0,z>0?1:-1]);
+  }
+  for(let k=0;k<8;k++){const a=k*Math.PI/4;box(x+Math.cos(a)*.12,y+Math.sin(a)*.12,outerZ,.20,.045,.025,chrome);}
+  box(x,y,outerZ,.13,.13,.035,[.65,.68,.70]);
+ }
  const truck=id==='kamaz43118',van=id==='sobol'||id==='gazelle',suv=id==='niva';
- const L=truck?4.7:van?4.15:suv?3.7:3.85,W=truck?1.12:1.02;
- box(0,.64,0,L,.48,W,paint);
- box(0,.91,-.12,L*.48,.18,W*.94,paint);
- if(truck){box(-.95,1.36,-.1,1.45,.95,W*.9,paint);box(.75,1.4,-.1,2.1,1.08,W*.93,[.34,.39,.42]);}
- else {box(-.05,1.23,-.1,L*.48,.76,W*.86,paint);box(-.05,1.29,.0,L*.43,.54,W*.88,glass);}
- box(-L*.48,.78,.0,.10,.17,W*.92,[.8,.78,.58]);box(L*.48,.78,.0,.10,.17,W*.92,[.72,.08,.04]);
- for(const x of [-L*.31,L*.31])for(const z of [-W*.58,W*.58])wheel(x,z);
- for(const x of [-L*.38,L*.38])box(x,.55,0,.32,.13,W*1.25,metal);
- // mirrors and grille details
- box(-L*.12,1.02,W*.52,.24,.13,.16,metal);box(L*.12,1.02,W*.52,.24,.13,.16,metal);
- box(L*.51,.69,0,.06,.22,.52,[.08,.1,.12]);
- // floor reflection platform
- box(0,.03,0,L*1.55,.06,W*2.7,[.10,.15,.19]);
- const data=(arr,size)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.STATIC_DRAW);return b;};
- const attrs=[['p',P,3],['n',N,3],['c',C,3]];
- for(const [name,arr,size] of attrs){const b=data(arr);const loc=gl.getAttribLocation(pr,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0);}
- const ml=gl.getUniformLocation(pr,'m');let angle=-.55,drag=false,last=0;
+ if(id==='vaz2107'){
+  // Classic squared VAZ-2107 body: long bonnet, upright cabin, separate boot.
+  box(0,.72,0,3.92,.52,1.58,paint);
+  box(.92,.91,0,1.72,.24,1.55,paint); // bonnet
+  box(-1.28,.91,0,1.02,.23,1.55,paint); // boot
+  box(-.12,1.02,0,2.03,.22,1.48,paint);
+  // cabin shell and roof
+  box(-.18,1.43,0,1.83,.18,1.35,paint);
+  // sloped front and rear pillars / glazing on both sides
+  for(const z of [-.69,.69]){
+   sideQuad(.78,1.08,.54,1.40,z,glass);sideQuad(.54,1.40,.43,1.50,z,paint);
+   sideQuad(-.53,1.40,-.79,1.08,z,glass);sideQuad(-.53,1.40,-.43,1.50,z,paint);
+   sideQuad(.48,1.42,-.45,1.42,z,glass);
+   // door frames, chrome belt line and door handles
+   box(.02,1.04,z,.035,.43,.025,chrome);box(-.49,1.05,z,.035,.43,.025,chrome);
+   box(-.02,.91,z,.20,.035,.035,chrome);box(-.80,.91,z,.20,.035,.035,chrome);
+   box(.45,.99,z,.13,.035,.035,chrome);box(-.43,.99,z,.13,.035,.035,chrome);
+   box(.05,.81,z,.035,.18,.025,chrome);box(-.66,.81,z,.035,.18,.025,chrome);
+   box(-.30,1.09,z*1.01,.12,.035,.035,chrome);
+   box(.78,1.10,z*1.01,.19,.12,.14,chrome); // side mirror
+  }
+  // windshield and rear glass
+  quad([.77,1.10,-.66],[.77,1.10,.66],[.53,1.40,.60],[.53,1.40,-.60],glass,[1,.6,0]);
+  quad([-.78,1.10,.66],[-.78,1.10,-.66],[-.53,1.40,-.60],[-.53,1.40,.60],glass,[-1,.6,0]);
+  // front fascia, seven-style chrome grille and four round headlamps
+  box(1.985,.78,0,.055,.34,1.30,chrome);box(2.02,.80,0,.035,.22,.68,black);
+  for(let k=0;k<9;k++)box(2.045,.80,-.30+k*.075,.025,.23,.018,chrome);
+  for(const z of [-.53,-.25,.25,.53]){
+   const isInner=Math.abs(z)<.3;box(2.055,.83,z,.045,isInner?.29:.24,isInner?.25:.22,isInner?lamp:[.78,.79,.72]);
+   box(2.08,.83,z,.025,.31,.28,chrome);
+  }
+  // rear panel, tail lamps, chrome bumpers
+  box(-1.985,.78,0,.055,.28,1.30,chrome);
+  for(const z of [-.59,.59])box(-2.02,.82,z,.04,.22,.20,red);
+  box(2.05,.54,0,.18,.13,1.78,chrome);box(-2.05,.54,0,.18,.13,1.78,chrome);
+  // hood / boot seams and trim strips
+  box(.98,.85,0,.025,.018,1.52,chrome);box(-1.32,.85,0,.025,.018,1.52,chrome);
+  box(0,.91,.80,3.55,.035,.025,chrome);box(0,.91,-.80,3.55,.035,.025,chrome);
+  // four wheels and arches
+  for(const x of [-1.25,1.22])for(const z of [-.79,.79])wheel(x,z);
+  for(const x of [-1.25,1.22])for(const z of [-.805,.805]){box(x,.78,z,.72,.10,.045,paint);}
+  // mirrors, wipers, bump stop and number plates
+  box(2.09,.65,0,.035,.12,.44,[.78,.80,.80]);box(-2.09,.65,0,.035,.10,.38,[.78,.80,.80]);
+  box(.56,1.115,0,.38,.025,1.1,black);box(-.70,1.115,0,.30,.02,1.0,black);
+  box(1.94,.62,0,.02,.08,.34,[.85,.88,.86]);
+  // floor shadow platform
+  box(0,.04,0,5.1,.07,3.15,[.075,.10,.13]);
+ } else {
+  const L=truck?4.7:van?4.15:suv?3.7:3.85,W=truck?1.12:1.02;
+  box(0,.64,0,L,.48,W,paint);box(0,.91,-.12,L*.48,.18,W*.94,paint);
+  if(truck){box(-.95,1.36,-.1,1.45,.95,W*.9,paint);box(.75,1.4,-.1,2.1,1.08,W*.93,[.34,.39,.42]);}
+  else {box(-.05,1.23,-.1,L*.48,.76,W*.86,paint);box(-.05,1.29,.0,L*.43,.54,W*.88,glass);}
+  box(-L*.48,.78,0,.10,.17,W*.92,[.8,.78,.58]);box(L*.48,.78,0,.10,.17,W*.92,[.72,.08,.04]);
+  for(const x of [-L*.31,L*.31])for(const z of [-W*.58,W*.58])wheel(x,z);
+  for(const x of [-L*.38,L*.38])box(x,.55,0,.32,.13,W*1.25,chrome);
+  box(-L*.12,1.02,W*.52,.24,.13,.16,chrome);box(L*.12,1.02,W*.52,.24,.13,.16,chrome);
+  box(L*.51,.69,0,.06,.22,.52,[.08,.1,.12]);box(0,.03,0,L*1.55,.06,W*2.7,[.10,.15,.19]);
+ }
+ const data=arr=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.STATIC_DRAW);return b;};
+ for(const [name,arr,size] of [['p',P,3],['n',N,3],['c',C,3]]){data(arr);const loc=gl.getAttribLocation(pr,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0);}
+ const ml=gl.getUniformLocation(pr,'m');let angle=-.72,drag=false,last=0;
  canvas.onpointerdown=e=>{drag=true;last=e.clientX;canvas.setPointerCapture(e.pointerId)};canvas.onpointerup=()=>drag=false;canvas.onpointercancel=()=>drag=false;canvas.onpointermove=e=>{if(drag){angle+=(e.clientX-last)*.012;last=e.clientX;}};
  function mul(a,b){let o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o;}
- function draw(t){if(!canvas.isConnected)return;const w=canvas.clientWidth,h=canvas.clientHeight;if(canvas.width!==Math.floor(w*devicePixelRatio)||canvas.height!==Math.floor(h*devicePixelRatio)){canvas.width=Math.floor(w*devicePixelRatio);canvas.height=Math.floor(h*devicePixelRatio);}gl.viewport(0,0,canvas.width,canvas.height);gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ function draw(t){if(!canvas.isConnected)return;const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h){requestAnimationFrame(draw);return;}const ratio=Math.min(devicePixelRatio||1,2);if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio)){canvas.width=Math.floor(w*ratio);canvas.height=Math.floor(h*ratio);}gl.viewport(0,0,canvas.width,canvas.height);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  const f=1/Math.tan(Math.PI/7),asp=canvas.width/Math.max(1,canvas.height),near=.1,far=40;const p=new Float32Array([f/asp,0,0,0,0,f,0,0,0,0,(far+near)/(near-far),-1,0,0,(2*far*near)/(near-far),0]);
- const a=angle+(drag?0:Math.sin(t*.00022)*.025),ca=Math.cos(a),sa=Math.sin(a),cy=Math.cos(-.28),sy=Math.sin(-.28);
+ const a=angle+(drag?0:Math.sin(t*.00018)*.018),ca=Math.cos(a),sa=Math.sin(a),cy=Math.cos(-.22),sy=Math.sin(-.22);
  const r=new Float32Array([ca,0,-sa,0,sy*sa,cy,sy*ca,0,cy*sa,-sy,cy*ca,0,0,0,0,1]);
- const tr=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,-1.15,-9,1]);gl.uniformMatrix4fv(ml,false,mul(p,mul(tr,r)));gl.drawArrays(gl.TRIANGLES,0,P.length/3);requestAnimationFrame(draw);}
+ const tr=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,-1.23,-8.5,1]);gl.uniformMatrix4fv(ml,false,mul(p,mul(tr,r)));gl.drawArrays(gl.TRIANGLES,0,P.length/3);requestAnimationFrame(draw);}
  requestAnimationFrame(draw);
 }
 
