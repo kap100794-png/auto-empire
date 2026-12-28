@@ -30,11 +30,6 @@ jobs:
           "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Install web dependencies
         run: npm install
-      - name: Fetch CC0 sedan GLB asset
-        run: |
-          mkdir -p public/models
-          curl -fL --retry 3 'https://cdn.mint.gg/owned-artifacts/6dded84be505dbbd23abc4903f2f29f208f91e6af8d09ddb533382c1d571e8fb' -o public/models/1980s-boxy-sedan.glb
-          test "$(stat -c%s public/models/1980s-boxy-sedan.glb)" -gt 100000
       - name: Build Babylon.js app
         run: npm run build
       - name: Generate Android project
