@@ -6,6 +6,7 @@ on:
     paths:
       - "auto_empire_android_project_v33.zip"
       - "game_patch_part1.b64"
+      - "vaz2107_asset.b64"
       - ".github/workflows/android.yml"
 
 permissions:
@@ -46,6 +47,8 @@ jobs:
         run: |
           base64 -d game_patch_part1.b64 | gzip -dc > game_patch.py
           python game_patch.py
+          mkdir -p project/app/src/main/assets/cars
+          base64 -d vaz2107_asset.b64 > project/app/src/main/assets/cars/vaz2107.webp
           python - <<'PY'
           from pathlib import Path
           import re
@@ -60,13 +63,12 @@ jobs:
               "if((s.storyStage||0)>=4&&(s.cityOwned||[]).length>=3&&Object.values(s.biz||{}).reduce((a,v)=>a+(Number(v)||0),0)>=10)s.storyStage=6;const stage=s.storyStage||0,car=cars.find(c=>c.id==='starter');"
           )
           s = s.replace(
-              "const stage=s.storyStage||0,car=cars.find(c=>c.id==='starter');",
-              "const stage=s.storyStage||0,car=cars.find(c=>c.id==='starter');"
-          )
-          s = s.replace(
               "const panel=document.getElementById('storyPanel'),repair=document.getElementById('repairPanel');if(!panel||!repair)return;\n const stage=",
               "const panel=document.getElementById('storyPanel'),repair=document.getElementById('repairPanel');if(!panel||!repair)return;let clickTools=document.querySelector('.click-tools');if(clickTools)clickTools.classList.toggle('story-hidden',!s.repair?.complete);if(!s.repair?.complete)document.getElementById('tapCarName').textContent=(s.repair?.activeTask==='diagnosis'?'НАЖИМАЙ ДЛЯ ДИАГНОСТИКИ':'НАЖИМАЙ ДЛЯ РЕМОНТА');\n const stage="
           )
+          s = s.replace("const carArt={rio:", "const carArt={starter:'vaz2107',rio:")
+          if "starter:'vaz2107'" not in s:
+              raise SystemExit("Starter car artwork mapping was not applied")
           script = re.search(r"<script>(.*?)</script>", s, re.S)
           if not script:
               raise SystemExit("Game JavaScript block not found")
@@ -74,6 +76,7 @@ jobs:
           Path("/tmp/game-inline.js").write_text(script.group(1))
           PY
           node --check /tmp/game-inline.js
+          file project/app/src/main/assets/cars/vaz2107.webp
 
       - name: Set game version
         run: |
