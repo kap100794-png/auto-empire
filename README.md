@@ -20,3 +20,7 @@ Push в `babylon-prototype` запускает workflow `Build Auto Empire Babyl
 - базовая навигация и отклик кнопок.
 
 Это ранний технический и визуальный прототип, не готовая игра.
+
+## Android display fixes
+
+The garage shows a visible fallback vehicle while the GLB model loads, validates model geometry before replacing it, and recalculates the canvas size after orientation changes. Portrait controls reserve space for Android system bars.
