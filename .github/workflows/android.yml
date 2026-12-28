@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "auto_empire_android_project_v33.zip"
+      - "game_patch.py.gz.b64"
       - ".github/workflows/android.yml"
 
 permissions:
@@ -41,10 +42,25 @@ jobs:
           mkdir -p project
           unzip -q auto_empire_android_project_v33.zip -d project
 
+      - name: Apply story campaign and repair gameplay
+        run: |
+          base64 -d game_patch.py.gz.b64 | gzip -dc > game_patch.py
+          python game_patch.py
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("project/app/src/main/assets/index.html").read_text()
+          script = re.search(r"<script>(.*?)</script>", html, re.S)
+          if not script:
+              raise SystemExit("Game JavaScript block not found")
+          Path("/tmp/game-inline.js").write_text(script.group(1))
+          PY
+          node --check /tmp/game-inline.js
+
       - name: Set game version
         run: |
-          sed -i "s/versionCode 23/versionCode 29/" project/app/build.gradle
-          sed -i 's/versionName .1.15.0./versionName "1.21.0"/' project/app/build.gradle
+          sed -i "s/versionCode 23/versionCode 30/" project/app/build.gradle
+          sed -i 's/versionName .1.15.0./versionName "1.23.0"/' project/app/build.gradle
           grep -E "versionCode|versionName" project/app/build.gradle
 
       - name: Build debug APK
@@ -53,7 +69,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: auto-empire-v1.21.0-debug
+          name: auto-empire-v1.23.0-debug
           path: project/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
