@@ -24,3 +24,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 .right-column{order:2;display:grid;grid-template-columns:1fr;gap:7px}.radio{padding:9px}.radio h3{font-size:13px}.track{gap:8px}.cover{width:48px;height:48px}.track b{font-size:13px}.track small{font-size:10px}.player-controls button{font-size:17px}.player-controls .play{width:36px;height:36px}.genre-list{display:grid;grid-template-columns:1fr 1fr;gap:5px}.genre{height:36px;padding:4px 7px;border-radius:9px;gap:5px}.genre b{font-size:11px}.genre span{font-size:18px}
 .bottom-nav{position:relative;gap:3px;min-height:78px;padding:7px 6px calc(12px + env(safe-area-inset-bottom));}.bottom-nav button{min-height:54px;border-radius:10px;gap:2px}.bottom-nav button span{font-size:18px}.bottom-nav button b{font-size:9px;letter-spacing:-.2px}.bottom-nav button.empire span{font-size:21px}.bottom-nav button.empire small{font-size:8px;right:3px;bottom:2px}#toast{bottom:calc(88px + env(safe-area-inset-bottom))}}
 @media(max-width:380px){.top-icons button{width:29px}.resource b{font-size:10px}.resource>span{font-size:14px}.bottom-nav button b{font-size:8px}.hero{flex-basis:240px;min-height:240px}.hero-actions button span{font-size:9px}}
+
+/* Visible garage car: vector illustration, independent of external image loading */
+.garage-car{position:absolute;z-index:1;left:50%;top:43%;width:min(88%,560px);height:auto;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 13px 15px #000b)}
+.garage-car svg{display:block;width:100%;height:auto;overflow:visible}
+.hero-shade{z-index:0}
+.hero-bottom{z-index:2}
+@media (orientation:portrait),(max-width:700px){.garage-car{top:39%;width:min(94%,520px)}}
+@media(max-width:380px){.garage-car{top:37%;width:96%}}
