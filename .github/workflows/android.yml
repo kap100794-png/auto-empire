@@ -76,6 +76,20 @@ jobs:
           PY
           node --check /tmp/game-inline.js
           test -s project/app/src/main/assets/cars/vaz2107.webp
+      - name: Install new game interface
+        run: |
+          cp game_v2.html project/app/src/main/assets/index.html
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          s=Path('project/app/src/main/assets/index.html').read_text()
+          ids=re.findall(r'\\bid="([^"]+)"',s)
+          assert len(ids)==len(set(ids)), 'Duplicate HTML ids in new interface'
+          m=re.search(r'<script>(.*?)</script>',s,re.S)
+          assert m, 'Game script missing'
+          Path('/tmp/game-v2.js').write_text(m.group(1))
+          PY
+          node --check /tmp/game-v2.js
       - name: Set game version
         run: |
           sed -i "s/versionCode 23/versionCode 31/" project/app/build.gradle
