@@ -156,6 +156,33 @@ function createAutoEmpire3D(canvas,id,health=100){
  quad([x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1],col,[1,0,0]);quad([x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[x0,y0,z0],col,[-1,0,0]);
  quad([x0,y0,z1],[x0,y1,z1],[x1,y1,z1],[x1,y0,z1],col,[0,0,1]);quad([x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[x0,y0,z0],col,[0,0,-1]);}
  function sideQuad(x1,y1,x2,y2,z,col){quad([x1,y1,z],[x2,y2,z],[x2,y2,z+.012],[x1,y1,z+.012],col,[0,0,1]);}
+ // Smooth longitudinal body loft: cross-sections create the main pressed-steel shell,
+ // rather than stacking rectangular primitives. Dense stations preserve the wheel-arch profile.
+ function loft(stations,col,segments=32,arch=false){
+  const rings=[];
+  for(const st of stations){
+   const [x,bottom,top,width,roofWidth]=st,ring=[];
+   for(let j=0;j<segments;j++){
+    const a=2*Math.PI*j/segments, sn=Math.sin(a), cs=Math.cos(a),t=(sn+1)*.5;
+    const y=(bottom+top)*.5+(top-bottom)*.5*sn;
+    const w=width*(1-t)+roofWidth*t;
+    ring.push([x,y,w*cs]);
+   }
+   rings.push(ring);
+  }
+  for(let i=0;i<rings.length-1;i++)for(let j=0;j<segments;j++){
+   const a=rings[i][j],b=rings[i][(j+1)%segments],c=rings[i+1][(j+1)%segments],d=rings[i+1][j];
+   const mx=(a[0]+b[0]+c[0]+d[0])*.25,my=(a[1]+b[1]+c[1]+d[1])*.25,mz=(a[2]+b[2]+c[2]+d[2])*.25;
+   if(arch&&Math.abs(mz)>.58){
+    let cut=false;
+    for(const wx of [-1.25,1.22]){const dx=Math.abs(mx-wx);if(dx<.37){const archY=.43+Math.sqrt(Math.max(0,.37*.37-dx*dx));if(my<archY+.035)cut=true;}}
+    if(cut)continue;
+   }
+   const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=d[0]-a[0],vy=d[1]-a[1],vz=d[2]-a[2];
+   const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,ln=Math.hypot(nx,ny,nz)||1,n=[nx/ln,ny/ln,nz/ln];
+   quad(a,d,c,col,n);quad(a,c,b,col,n);
+  }
+ }
  function wheel(x,z){
   const y=.43,r=.355,seg=32,outerZ=z+(z>0?.14:-.14);
   for(let i=0;i<seg;i++){const a=i*2*Math.PI/seg,b=(i+1)*2*Math.PI/seg;
@@ -169,18 +196,24 @@ function createAutoEmpire3D(canvas,id,health=100){
  }
  const truck=id==='kamaz43118',van=id==='sobol'||id==='gazelle',suv=id==='niva';
  if(id==='vaz2107'){
-  // Classic squared VAZ-2107 body: long bonnet, upright cabin, separate boot.
-  box(0,.72,0,3.92,.52,1.58,paint);
-  box(.92,.91,0,1.72,.24,1.55,paint); // bonnet
-  box(-1.28,.91,0,1.02,.23,1.55,paint); // boot
-  box(-.12,1.02,0,2.03,.22,1.48,paint);
-  // cabin shell and roof
-  box(-.18,1.43,0,1.83,.18,1.35,paint);
+  // VAZ-2107 pressed-steel lower shell with rounded shoulders and real wheel openings.
+  const bodyStations=[];
+  for(let x=-2.02;x<=2.021;x+=.10){
+   const ax=Math.abs(x),front=(x>0),end=Math.max(0,(ax-1.72)/.30);
+   const top=.99-.045*end,bot=.445+.055*end,w=.805-.10*end;
+   bodyStations.push([x,bot,top,w,w*.965]);
+  }
+  loft(bodyStations,paint,40,true);
+  // Distinct hood and boot crowns, softly lofted to avoid a toy-like cuboid body.
+  loft([[-1.88,.91,1.015,.72,.70],[-1.72,.93,1.055,.77,.75],[-1.36,.94,1.06,.78,.77],[-1.05,.94,1.045,.78,.77]],paint,24,false);
+  loft([[1.02,.94,1.045,.78,.77],[1.35,.94,1.06,.78,.77],[1.78,.92,1.04,.75,.73],[1.94,.88,1.0,.69,.67]],paint,24,false);
+  // Upright cabin with curved roof shoulders and sloped A/C pillars.
+  loft([[-1.02,1.0,1.25,.66,.61],[-.82,1.02,1.62,.66,.57],[-.60,1.02,1.78,.65,.56],[.42,1.02,1.78,.65,.56],[.67,1.02,1.60,.66,.58],[.88,1.0,1.25,.66,.61]],paint,32,false);
   // sloped front and rear pillars / glazing on both sides
   for(const z of [-.69,.69]){
-   sideQuad(.78,1.08,.54,1.40,z,glass);sideQuad(.54,1.40,.43,1.50,z,paint);
-   sideQuad(-.53,1.40,-.79,1.08,z,glass);sideQuad(-.53,1.40,-.43,1.50,z,paint);
-   sideQuad(.48,1.42,-.45,1.42,z,glass);
+   sideQuad(.76,1.12,.52,1.43,z,glass);sideQuad(.52,1.43,.43,1.53,z,paint);
+   sideQuad(-.52,1.43,-.78,1.12,z,glass);sideQuad(-.52,1.43,-.43,1.53,z,paint);
+   sideQuad(.43,1.45,-.43,1.45,z,glass);
    // door frames, chrome belt line and door handles
    box(.02,1.04,z,.035,.43,.025,chrome);box(-.49,1.05,z,.035,.43,.025,chrome);
    box(-.02,.91,z,.20,.035,.035,chrome);box(-.80,.91,z,.20,.035,.035,chrome);
