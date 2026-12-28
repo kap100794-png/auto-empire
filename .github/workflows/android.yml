@@ -7,6 +7,7 @@ on:
       - "auto_empire_android_project_v33.zip"
       - "game_patch_part1.b64"
       - "vaz2107_asset.b64"
+      - "game_v2.html"
       - ".github/workflows/android.yml"
 
 permissions:
@@ -92,7 +93,7 @@ jobs:
           node --check /tmp/game-v2.js
       - name: Set game version
         run: |
-          sed -i "s/versionCode 23/versionCode 32/" project/app/build.gradle
+          sed -i "s/versionCode 23/versionCode 33/" project/app/build.gradle
           sed -i 's/versionName .1.15.0./versionName "2.0.0"/' project/app/build.gradle
           grep -E "versionCode|versionName" project/app/build.gradle
       - name: Build debug APK
