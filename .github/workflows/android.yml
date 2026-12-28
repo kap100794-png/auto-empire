@@ -92,8 +92,8 @@ jobs:
           node --check /tmp/game-v2.js
       - name: Set game version
         run: |
-          sed -i "s/versionCode 23/versionCode 31/" project/app/build.gradle
-          sed -i 's/versionName .1.15.0./versionName "1.24.0"/' project/app/build.gradle
+          sed -i "s/versionCode 23/versionCode 32/" project/app/build.gradle
+          sed -i 's/versionName .1.15.0./versionName "2.0.0"/' project/app/build.gradle
           grep -E "versionCode|versionName" project/app/build.gradle
       - name: Build debug APK
         run: gradle --no-daemon -p project assembleDebug
