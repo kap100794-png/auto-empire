@@ -5,7 +5,7 @@ on:
   push:
     paths:
       - "auto_empire_android_project_v33.zip"
-      - "game_patch.py.gz.b64"
+      - "game_patch_part1.b64"
       - ".github/workflows/android.yml"
 
 permissions:
@@ -44,7 +44,7 @@ jobs:
 
       - name: Apply story campaign and repair gameplay
         run: |
-          base64 -d game_patch.py.gz.b64 | gzip -dc > game_patch.py
+          base64 -d game_patch_part1.b64 | gzip -dc > game_patch.py
           python game_patch.py
           python - <<'PY'
           from pathlib import Path
