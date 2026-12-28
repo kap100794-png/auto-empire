@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "auto_empire_android_project_v33.zip"
+      - ".github/workflows/android.yml"
 
 permissions:
   contents: read
