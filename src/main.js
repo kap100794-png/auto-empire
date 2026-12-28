@@ -46,43 +46,62 @@ function makeFallbackCar(){
   }
   root.rotation.y=-.35;
   root.getChildMeshes().forEach(m=>{shadows.addShadowCaster(m);m.receiveShadows=true;});
-  notify("Показана временная 3D-модель — оригинал ВАЗ-2107 добавим отдельно");
+  return root;
 }
+
+// Показываем автомобиль сразу: экран не останется пустым при задержке загрузки GLB.
+const fallbackCar=makeFallbackCar();
 
 async function loadCarModel(){
   try{
-    const imported=await SceneLoader.ImportMeshAsync("", "./models/", "1980s-boxy-sedan.glb", scene);
+    const imported=await Promise.race([
+      SceneLoader.ImportMeshAsync("", "./models/", "1980s-boxy-sedan.glb", scene),
+      new Promise((_,reject)=>setTimeout(()=>reject(new Error("Model loading timeout")),12000))
+    ]);
+    const visibleMeshes=imported.meshes.filter(m=>m.getTotalVertices&&m.getTotalVertices()>0);
+    if(!visibleMeshes.length) throw new Error("GLB contains no visible geometry");
     const root=new TransformNode("car display root",scene);
     imported.meshes.filter(m=>!m.parent).forEach(m=>m.parent=root);
-    root.computeWorldMatrix(true);
     let min=new Vector3(Infinity,Infinity,Infinity), max=new Vector3(-Infinity,-Infinity,-Infinity);
-    imported.meshes.forEach(m=>{
-      if(m.getTotalVertices&&m.getTotalVertices()>0){
-        m.computeWorldMatrix(true);
-        const b=m.getBoundingInfo().boundingBox;
-        min=Vector3.Minimize(min,b.minimumWorld); max=Vector3.Maximize(max,b.maximumWorld);
-      }
+    visibleMeshes.forEach(m=>{
+      m.computeWorldMatrix(true);
+      const b=m.getBoundingInfo().boundingBox;
+      min=Vector3.Minimize(min,b.minimumWorld);
+      max=Vector3.Maximize(max,b.maximumWorld);
     });
     const size=max.subtract(min);
-    const largest=Math.max(size.x,size.y,size.z)||1;
+    const largest=Math.max(size.x,size.y,size.z);
+    if(!Number.isFinite(largest)||largest<0.05) throw new Error("Invalid car model bounds");
     const scale=4.6/largest;
+    const center=min.add(max).scale(.5);
     root.scaling.setAll(scale);
-    root.position.x=-((min.x+max.x)/2)*scale;
-    root.position.z=-((min.z+max.z)/2)*scale;
-    root.position.y=-min.y*scale+.04;
     root.rotation.y=Math.PI/2;
+    root.position.x=-center.z*scale;
+    root.position.z=center.x*scale;
+    root.position.y=-min.y*scale+.04;
     root.computeWorldMatrix(true);
-    imported.meshes.forEach(m=>{if(m.getTotalVertices&&m.getTotalVertices()>0){shadows.addShadowCaster(m);m.receiveShadows=true;}});
+    visibleMeshes.forEach(m=>{
+      m.setEnabled(true);
+      m.isVisible=true;
+      m.visibility=1;
+      shadows.addShadowCaster(m);
+      m.receiveShadows=true;
+    });
+    fallbackCar.setEnabled(false);
     camera.setTarget(new Vector3(0,1.05,0));
     camera.radius=9.4;
   }catch(error){
-    console.error("Car model failed to load",error);
-    makeFallbackCar();
+    console.error("Car model failed to load; keeping visible fallback",error);
+    fallbackCar.setEnabled(true);
   }
 }
 loadCarModel();
 engine.runRenderLoop(()=>scene.render());
-window.addEventListener("resize",()=>engine.resize());
+const resizeGarage=()=>engine.resize();
+window.addEventListener("resize",resizeGarage);
+window.addEventListener("orientationchange",()=>setTimeout(resizeGarage,180));
+window.addEventListener("load",resizeGarage,{once:true});
+requestAnimationFrame(resizeGarage);
 
 document.querySelectorAll("[data-action]").forEach(b=>b.addEventListener("click",()=>notify(({inspect:"Осмотр автомобиля — следующий этап разработки",repair:"Сначала нужно провести диагностику",parts:"Каталог запчастей появится в следующем этапе"})[b.dataset.action])));
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.remove("active"));b.classList.add("active");if(b.dataset.tab!=="garage")notify("Раздел «"+b.innerText.trim()+"» готовится к разработке");}));
