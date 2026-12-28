@@ -13,3 +13,6 @@
 GitHub Actions → **Build Auto Empire — Godot Android**. APK появляется в Artifacts после успешного экспорта.
 
 Важно: модель автомобиля в этой первой технической сборке — упрощённая процедурная 3D-заготовка, а не готовая детализированная модель. Следующий этап — заменить её на качественную модель с корректными пропорциями и деталями.
+
+
+CI note: Android export now configures Java, Android SDK paths and a temporary debug keystore before export.
