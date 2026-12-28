@@ -74,10 +74,10 @@ jobs:
 
       - name: Export Android APK
         run: |
-          mkdir -p build
+          mkdir -p "$GITHUB_WORKSPACE/build"
           godot --headless --editor --path godot --quit --verbose
-          godot --headless --path godot --export-debug "Android" build/auto-empire-debug.apk --verbose
-          test -s build/auto-empire-debug.apk
+          godot --headless --path godot --export-debug "Android" "$GITHUB_WORKSPACE/build/auto-empire-debug.apk" --verbose
+          test -s "$GITHUB_WORKSPACE/build/auto-empire-debug.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
