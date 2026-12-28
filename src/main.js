@@ -96,12 +96,33 @@ async function loadCarModel(){
   }
 }
 loadCarModel();
-engine.runRenderLoop(()=>scene.render());
-const resizeGarage=()=>engine.resize();
+
+// Принудительно запускаем первый кадр: на некоторых Android WebView WebGL
+// может не обновить canvas до первого касания экрана.
+let firstFrameDrawn=false;
+function wakeGarage(){
+  try{
+    engine.resize();
+    scene.render();
+    firstFrameDrawn=true;
+  }catch(error){console.warn("Garage first frame retry",error);}
+}
+engine.runRenderLoop(()=>{
+  if(!engine.isDisposed) scene.render();
+});
+wakeGarage();
+requestAnimationFrame(()=>{wakeGarage();requestAnimationFrame(wakeGarage);});
+[120,350,800,1600,3000].forEach(ms=>setTimeout(wakeGarage,ms));
+scene.executeWhenReady(()=>{wakeGarage();setTimeout(wakeGarage,250);});
+const resizeGarage=()=>{engine.resize();wakeGarage();};
 window.addEventListener("resize",resizeGarage);
 window.addEventListener("orientationchange",()=>setTimeout(resizeGarage,180));
+window.addEventListener("pageshow",wakeGarage);
+window.addEventListener("focus",wakeGarage);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)wakeGarage();});
+canvas.addEventListener("pointerdown",wakeGarage,{passive:true});
 window.addEventListener("load",resizeGarage,{once:true});
-requestAnimationFrame(resizeGarage);
+
 
 document.querySelectorAll("[data-action]").forEach(b=>b.addEventListener("click",()=>notify(({inspect:"Осмотр автомобиля — следующий этап разработки",repair:"Сначала нужно провести диагностику",parts:"Каталог запчастей появится в следующем этапе"})[b.dataset.action])));
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.remove("active"));b.classList.add("active");if(b.dataset.tab!=="garage")notify("Раздел «"+b.innerText.trim()+"» готовится к разработке");}));
