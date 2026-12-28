@@ -1,0 +1,8 @@
+{
+  "appId": "com.autoempire.game",
+  "appName": "Автоимперия",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
