@@ -19,18 +19,21 @@ for(let x=-5;x<=5;x+=2.5)box("wall rib",.035,4.7,.06,new Vector3(x,2.4,-4.82),ch
 box("ceiling light",8,.04,.5,new Vector3(0,4.85,-1),mat("ceiling diffuser","#d4e4ee",.1,.2));
 const shadowDisc=MeshBuilder.CreateDisc("soft car shadow",{radius:2.35,tessellation:64},scene);shadowDisc.rotation.x=Math.PI/2;shadowDisc.position.set(0,.008,0);shadowDisc.scaling.y=.52;const shadowMat=new StandardMaterial("shadow material",scene);shadowMat.diffuseColor=new Color3(.005,.008,.012);shadowMat.alpha=.36;shadowMat.disableLighting=true;shadowDisc.material=shadowMat;
 const toast=document.getElementById("toast");let toastTimer;function notify(msg){toast.textContent=msg;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),2400);}
-try {
-  const imported=await SceneLoader.ImportMeshAsync("", "/models/", "1980s-boxy-sedan.glb", scene);
-  const carRoot=new TransformNode("car display root",scene);
-  imported.meshes.filter(m=>!m.parent).forEach(m=>m.parent=carRoot);
-  carRoot.scaling.setAll(2.18);
-  carRoot.rotation.y=Math.PI/2;
-  carRoot.position.y=.08;
-  imported.meshes.forEach(m=>{if(m.getTotalVertices&&m.getTotalVertices()>0){shadows.addShadowCaster(m);m.receiveShadows=true;}});
-} catch(error) {
-  console.error("Car model failed to load",error);
-  notify("Не удалось загрузить 3D-модель автомобиля");
+async function loadCarModel(){
+  try {
+    const imported=await SceneLoader.ImportMeshAsync("", "/models/", "1980s-boxy-sedan.glb", scene);
+    const carRoot=new TransformNode("car display root",scene);
+    imported.meshes.filter(m=>!m.parent).forEach(m=>m.parent=carRoot);
+    carRoot.scaling.setAll(2.18);
+    carRoot.rotation.y=Math.PI/2;
+    carRoot.position.y=.08;
+    imported.meshes.forEach(m=>{if(m.getTotalVertices&&m.getTotalVertices()>0){shadows.addShadowCaster(m);m.receiveShadows=true;}});
+  } catch(error) {
+    console.error("Car model failed to load",error);
+    notify("Не удалось загрузить 3D-модель автомобиля");
+  }
 }
+loadCarModel();
 engine.runRenderLoop(()=>scene.render());window.addEventListener("resize",()=>engine.resize());
 document.querySelectorAll("[data-action]").forEach(b=>b.addEventListener("click",()=>notify(({inspect:"Осмотр автомобиля — следующий этап разработки",repair:"Сначала нужно провести диагностику",parts:"Каталог запчастей появится в следующем этапе"})[b.dataset.action])));
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.remove("active"));b.classList.add("active");if(b.dataset.tab!=="garage")notify("Раздел «"+b.innerText.trim()+"» готовится к разработке");}));
