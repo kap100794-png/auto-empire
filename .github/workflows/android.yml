@@ -5,13 +5,13 @@ on:
   push:
     paths:
       - "auto_empire_android_project_v33.zip"
-      - ".github/workflows/android.yml"
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: hashFiles('auto_empire_android_project_v33.zip') != ''
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
